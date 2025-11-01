@@ -116,7 +116,7 @@
     91 00000048 49FFCE                      dec r14                     ; Decrement length
     92                                      name_newline_done:
     93                                  
-    94                                      ; 2. Prompt for numbers
+    94                                      ; 2. print the Prompt that asks the user to enter numbers for the array.
     95 0000004B B801000000                  mov rax, 1
     96 00000050 BF01000000                  mov rdi, 1
     97 00000055 48BE-                       mov rsi, prompt_floats
@@ -124,14 +124,14 @@
     98 0000005F BA80000000                  mov rdx, prompt_floats_len
     99 00000064 0F05                        syscall
    100                                  
-   101                                      ; 3. Get numbers
+   101                                      ; 3. Get the numbers user entered as input.
    102 00000066 48BF-                       mov rdi, float_array
    102 00000068 [6400000000000000] 
    103 00000070 BE64000000                  mov rsi, 100                ; Max 100 floats
    104 00000075 E8(00000000)                call get_numbers
    105 0000007A 4989C7                      mov r15, rax                ; Save number of floats in r15
    106                                  
-   107                                      ; 4. "Thank you. You entered:"
+   107                                      ; 4. Print the prompt that says "Thank you. You entered:" and prints user inputted numbers.
    108 0000007D B801000000                  mov rax, 1
    109 00000082 BF01000000                  mov rdi, 1
    110 00000087 48BE-                       mov rsi, thanks_msg
@@ -139,13 +139,13 @@
    111 00000091 BA1A000000                  mov rdx, thanks_len
    112 00000096 0F05                        syscall
    113                                  
-   114                                      ; 5. Display array
+   114                                      ; 5. calling Display array function from outputarray
    115 00000098 48BF-                       mov rdi, float_array
    115 0000009A [6400000000000000] 
    116 000000A2 4C89FE                      mov rsi, r15                ; Count
    117 000000A5 E8(00000000)                call display_array
    118                                  
-   119                                      ; 6. Call adder
+   119                                      ; 6. Call adder function to compute sum of array values.
    120 000000AA 48BF-                       mov rdi, float_array
    120 000000AC [6400000000000000] 
    121 000000B4 4C89FE                      mov rsi, r15                ; Count
@@ -177,7 +177,7 @@
    146 000000FC 4C89E6                  mov rsi, r12                ; buf = pointer returned by ftoa
    147 000000FF 0F05                    syscall
    148                                  
-   149                                      ; 9. "Have a nice day, [name]"
+   149                                      ; 9. Print the prompt to finish program: "Have a nice day, [name]"
    150 00000101 B801000000                  mov rax, 1
    151 00000106 BF01000000                  mov rdi, 1
    152 0000010B 48BE-                       mov rsi, goodbye_msg

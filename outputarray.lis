@@ -57,23 +57,23 @@
     57 00000017 4D39EE                      cmp r14, r13
     58 0000001A 7D45                        jge end_display_loop
     59                                  
-    60                                      ; 1) element -> string
+    60                                      ; 1) convert element -> string
     61 0000001C F2430F1004F4                movsd xmm0, [r12 + r14*8]
     62 00000022 E8(00000000)                call ftoa
     63 00000027 4889C3                      mov   rbx, rax              ; save pointer
     64                                  
-    65                                      ; 2) length
+    65                                      ; 2) compute length
     66 0000002A 4889DF                      mov rdi, rbx
     67 0000002D E838000000                  call strlen_local
     68 00000032 4889C2                      mov rdx, rax
     69                                  
-    70                                      ; 3) write string
-    71 00000035 B801000000                  mov rax, 1
-    72 0000003A BF01000000                  mov rdi, 1
+    70                                      ; 3) write string using syscall
+    71 00000035 B801000000                  mov rax, 1 ;sys_write
+    72 0000003A BF01000000                  mov rdi, 1 ;stdout
     73 0000003F 4889DE                      mov rsi, rbx
     74 00000042 0F05                        syscall
     75                                  
-    76                                      ; 4) newline
+    76                                      ; 4) call to newline
     77 00000044 B801000000                  mov rax, 1
     78 00000049 BF01000000                  mov rdi, 1
     79 0000004E 488D35(00000000)            lea rsi, [rel newline]
@@ -83,23 +83,24 @@
     83 0000005C 49FFC6                      inc r14
     84 0000005F EBB6                        jmp display_loop
     85                                  
-    86                                  end_display_loop:
-    87 00000061 5B                          pop rbx
-    88 00000062 415E                        pop r14
-    89 00000064 415D                        pop r13
-    90 00000066 415C                        pop r12
-    91 00000068 5D                          pop rbp
-    92 00000069 C3                          ret
-    93                                  
-    94                                  ; Local strlen
-    95                                  strlen_local:
-    96 0000006A 57                          push rdi
-    97 0000006B B800000000                  mov  rax, 0
-    98                                  .Lloop:
-    99 00000070 803C0700                    cmp byte [rdi+rax], 0
-   100 00000074 7405                        je  .Lend
-   101 00000076 48FFC0                      inc rax
-   102 00000079 EBF5                        jmp .Lloop
-   103                                  .Lend:
-   104 0000007B 5F                          pop rdi
-   105 0000007C C3                          ret
+    86                                  ;end_display loop is also the epilogue of this file.
+    87                                  end_display_loop:
+    88 00000061 5B                          pop rbx
+    89 00000062 415E                        pop r14
+    90 00000064 415D                        pop r13
+    91 00000066 415C                        pop r12
+    92 00000068 5D                          pop rbp
+    93 00000069 C3                          ret
+    94                                  
+    95                                  ; Local strlen function
+    96                                  strlen_local:
+    97 0000006A 57                          push rdi
+    98 0000006B B800000000                  mov  rax, 0
+    99                                  .Lloop:
+   100 00000070 803C0700                    cmp byte [rdi+rax], 0
+   101 00000074 7405                        je  .Lend
+   102 00000076 48FFC0                      inc rax
+   103 00000079 EBF5                        jmp .Lloop
+   104                                  .Lend: 
+   105 0000007B 5F                          pop rdi
+   106 0000007C C3                          ret

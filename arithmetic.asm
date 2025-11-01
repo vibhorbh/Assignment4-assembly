@@ -91,32 +91,32 @@ _start:
     dec r14                     ; Decrement length
     name_newline_done:
 
-    ; 2. Prompt for numbers
+    ; 2. print the Prompt that asks the user to enter numbers for the array.
     mov rax, 1
     mov rdi, 1
     mov rsi, prompt_floats
     mov rdx, prompt_floats_len
     syscall
 
-    ; 3. Get numbers
+    ; 3. Get the numbers user entered as input.
     mov rdi, float_array
     mov rsi, 100                ; Max 100 floats
     call get_numbers
     mov r15, rax                ; Save number of floats in r15
 
-    ; 4. "Thank you. You entered:"
+    ; 4. Print the prompt that says "Thank you. You entered:" and prints user inputted numbers.
     mov rax, 1
     mov rdi, 1
     mov rsi, thanks_msg
     mov rdx, thanks_len
     syscall
 
-    ; 5. Display array
+    ; 5. calling Display array function from outputarray
     mov rdi, float_array
     mov rsi, r15                ; Count
     call display_array
 
-    ; 6. Call adder
+    ; 6. Call adder function to compute sum of array values.
     mov rdi, float_array
     mov rsi, r15                ; Count
     call adder
@@ -146,7 +146,7 @@ mov rdi, 1                  ; fd = stdout
 mov rsi, r12                ; buf = pointer returned by ftoa
 syscall
 
-    ; 9. "Have a nice day, [name]"
+    ; 9. Print the prompt to finish program: "Have a nice day, [name]"
     mov rax, 1
     mov rdi, 1
     mov rsi, goodbye_msg

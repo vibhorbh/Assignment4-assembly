@@ -57,23 +57,23 @@ display_loop:
     cmp r14, r13
     jge end_display_loop
 
-    ; 1) element -> string
+    ; 1) convert element -> string
     movsd xmm0, [r12 + r14*8]
     call ftoa
     mov   rbx, rax              ; save pointer
 
-    ; 2) length
+    ; 2) compute length
     mov rdi, rbx
     call strlen_local
     mov rdx, rax
 
-    ; 3) write string
-    mov rax, 1
-    mov rdi, 1
+    ; 3) write string using syscall
+    mov rax, 1 ;sys_write
+    mov rdi, 1 ;stdout
     mov rsi, rbx
     syscall
 
-    ; 4) newline
+    ; 4) call to newline
     mov rax, 1
     mov rdi, 1
     lea rsi, [rel newline]
@@ -83,6 +83,7 @@ display_loop:
     inc r14
     jmp display_loop
 
+;end_display loop is also the epilogue of this file.
 end_display_loop:
     pop rbx
     pop r14
@@ -91,7 +92,7 @@ end_display_loop:
     pop rbp
     ret
 
-; Local strlen
+; Local strlen function
 strlen_local:
     push rdi
     mov  rax, 0
@@ -100,6 +101,6 @@ strlen_local:
     je  .Lend
     inc rax
     jmp .Lloop
-.Lend:
+.Lend: 
     pop rdi
     ret

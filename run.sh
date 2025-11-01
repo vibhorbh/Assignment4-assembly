@@ -1,10 +1,10 @@
 #!/bin/bash
 
 # Program name: Sum of Values Build Script
-# Author: konner rigby
-# Email: rigbykonner@csu.fullerton.edu
-# CWID: 884547654
-# Class: 240-03 Section 03
+# Author: Vibhor Bhargava
+# Email: vibhor.b@csu.fullerton.edu
+# CWID: 885160317
+# Class: 240-13 Section 13
 
 # This script assembles, links, and runs the Sum of Values assignment.
 
