@@ -47,7 +47,7 @@
     44                                      
     45 00000022 2D00                        minus_char: db '-', 0
     46                                  
-    47                                      ; [BUG FIX 1]: Data for xmm operations MUST be 16-byte aligned
+    47                                      ;Data for xmm operations MUST be 16-byte aligned
     48 00000024 90<rep Ch>                  align 16
     49 00000030 0000000000000080            sign_mask: dq 0x8000000000000000
     50 00000038 0000000000002440            ten_float: dq 10.0
@@ -79,14 +79,14 @@
     76 0000001B 4D39FD                      cmp r13, r15                ; count < max
     77 0000001E 0F8D2E010000                jge end_get_loop
     78                                  
-    79                                      ; Get line
+    79                                      ;call to Get line
     80 00000024 48BF-                       mov rdi, input_buffer
     80 00000026 [0000000000000000] 
     81 0000002E BE64000000                  mov rsi, 100
     82 00000033 E8(00000000)                call getline
     83 00000038 4989C6                      mov r14, rax                ; Save length in r14
     84                                  
-    85                                      ; Check for EOF (Ctrl+D) ONLY
+    85                                      ; Check for EOF which is by Ctrl+D ONLY i.e., user pressed CTRL+D to finish their array.
     86 0000003B 4983FE00                    cmp r14, 0
     87 0000003F 0F840D010000                je end_get_loop
     88                                      
@@ -103,107 +103,110 @@
     99 0000005A 4983FE00                    cmp r14, 0
    100 0000005E 0F84CE000000                je invalid_input
    101                                  
-   102                                      ; Validate float
+   102                                      ; Validate float using isfloat.
    103 00000064 48BF-                       mov rdi, input_buffer
    103 00000066 [0000000000000000] 
    104 0000006E E8(00000000)                call isfloat
    105 00000073 4883F800                    cmp rax, 0                  ; Check if false
    106 00000077 0F84B5000000                je invalid_input
    107                                  
-   108                                      ; --- [BUG FIX 2]: Rewritten parser logic ---
+   108                                      ;Reset registers so they can now hold flags like negative, positive, is_digit, etc.
    109 0000007D 41BE00000000                mov r14, 0                  ; is_negative flag = false
    110 00000083 BB00000000                  mov rbx, 0                  ; index
    111 00000088 B900000000                  mov rcx, 0                  ; integer_part
    112 0000008D BA00000000                  mov rdx, 0                  ; decimal_places
    113 00000092 41B900000000                mov r9, 0                   ; hit_decimal_flag
    114                                      
-   115                                      ; Check for sign
+   115                                      ; Check for negative sign if user inputted a negative number.
    116 00000098 803C25[00000000]2D          cmp byte [input_buffer], '-'
    117 000000A0 750B                        jne check_plus
    118 000000A2 41BE01000000                mov r14, 1                  ; is_negative = true
    119 000000A8 48FFC3                      inc rbx
    120 000000AB EB0D                        jmp parse_loop
-   121                                  check_plus:
-   122 000000AD 803C25[00000000]2B          cmp byte [input_buffer], '+'
-   123 000000B5 7503                        jne parse_loop
-   124 000000B7 48FFC3                      inc rbx                     ; Skip '+'
-   125                                      
-   126                                  parse_loop:
-   127 000000BA 80BB[00000000]00            cmp byte [input_buffer + rbx], 0 ; End of string?
-   128 000000C1 7435                        je end_parse_loop
-   129                                      
-   130 000000C3 80BB[00000000]2E            cmp byte [input_buffer + rbx], '.'
-   131 000000CA 7421                        je hit_decimal
-   132                                      
-   133                                      ; It's a digit
-   134 000000CC 486BC90A                    imul rcx, rcx, 10
-   135                                      
-   136 000000D0 480FB683[00000000]          movzx rax, byte [input_buffer + rbx]
-   137 000000D8 4883E830                    sub rax, '0'
-   138 000000DC 4801C1                      add rcx, rax                ; rcx = (rcx * 10) + digit
-   139                                  
+   121                                      ;Check user inputs if user inputted a plus sign with a number.
+   122                                  check_plus:
+   123 000000AD 803C25[00000000]2B          cmp byte [input_buffer], '+'
+   124 000000B5 7503                        jne parse_loop
+   125 000000B7 48FFC3                      inc rbx                     ; Skip '+'
+   126                                      
+   127                                  parse_loop:
+   128 000000BA 80BB[00000000]00            cmp byte [input_buffer + rbx], 0 ; End of string?
+   129 000000C1 7435                        je end_parse_loop
+   130                                      
+   131 000000C3 80BB[00000000]2E            cmp byte [input_buffer + rbx], '.'
+   132 000000CA 7421                        je hit_decimal
+   133                                      
+   134                                      ; It's a digit
+   135 000000CC 486BC90A                    imul rcx, rcx, 10
+   136                                      
+   137 000000D0 480FB683[00000000]          movzx rax, byte [input_buffer + rbx]
+   138 000000D8 4883E830                    sub rax, '0'
+   139 000000DC 4801C1                      add rcx, rax                ; rcx = (rcx * 10) + digit
    140 000000DF 4983F901                    cmp r9, 1                   ; Have we hit decimal?
    141 000000E3 7503                        jne skip_inc_rdx            ; If not, don't count
    142 000000E5 48FFC2                      inc rdx                     ; If yes, count this as a decimal place
-   143                                  skip_inc_rdx:
-   144 000000E8 48FFC3                      inc rbx
-   145 000000EB EBCD                        jmp parse_loop
-   146                                  
-   147                                  hit_decimal:
-   148 000000ED 41B901000000                mov r9, 1                   ; Set hit_decimal_flag
-   149 000000F3 48FFC3                      inc rbx                     ; Move past the '.'
-   150 000000F6 EBC2                        jmp parse_loop              ; Continue loop
-   151                                  
-   152                                  end_parse_loop:
-   153                                      ; Now, rcx = integer part (e.g., 123)
-   154                                      ; rdx = decimal places (e.g., 1 for "12.3")
-   155                                      ; r14 = is_negative (e.g., 0)
-   156                                      
-   157 000000F8 F2480F2AC1                  cvtsi2sd xmm0, rcx          ; xmm0 = 123.0
-   158                                      
-   159                                      ; Divide by 10^rdx
+   143                                  
+   144                                  skip_inc_rdx:
+   145 000000E8 48FFC3                      inc rbx
+   146 000000EB EBCD                        jmp parse_loop
+   147                                   
+   148                                   ;this loop checks if the user entered a decimal number and sets it correctly for the array.
+   149                                  hit_decimal:
+   150 000000ED 41B901000000                mov r9, 1                   ; Set hit_decimal_flag
+   151 000000F3 48FFC3                      inc rbx                     ; Move past the '.'
+   152 000000F6 EBC2                        jmp parse_loop              ; Continue loop
+   153                                  
+   154                                  end_parse_loop:
+   155                                      ; Now, rcx = integer part (e.g., 123)
+   156                                      ; rdx = decimal places (e.g., 1 for "12.3")
+   157                                      ; r14 = is_negative (e.g., 0)
+   158                                      ; Convert string inputs to floats using cvtsi2sd
+   159 000000F8 F2480F2AC1                  cvtsi2sd xmm0, rcx          ; xmm0 = 123.0
    160 000000FD B900000000                  mov rcx, 0                  ; Use rcx as loop counter
-   161                                  divide_loop:
-   162 00000102 4839D1                      cmp rcx, rdx
-   163 00000105 7D0E                        jge end_divide_loop
-   164                                      
-   165 00000107 F20F5E0425-                 divsd xmm0, [ten_float]     ; xmm0 = xmm0 / 10.0
-   165 0000010C [38000000]         
-   166 00000110 48FFC1                      inc rcx
-   167 00000113 EBED                        jmp divide_loop
-   168                                  end_divide_loop:
-   169                                  
-   170                                      ; Fix sign
-   171 00000115 4983FE01                    cmp r14, 1                  ; Was it negative?
-   172 00000119 7509                        jne store_number
-   173 0000011B 660F570425-                 xorpd xmm0, [sign_mask]     ; Flip sign bit
-   173 00000120 [30000000]         
-   174                                  
-   175                                  store_number:
-   176 00000124 F2430F1104EC                movsd [r12 + r13 * 8], xmm0 ; Store float in array
-   177 0000012A 49FFC5                      inc r13
-   178 0000012D E9E9FEFFFF                  jmp get_loop
-   179                                  
-   180                                  invalid_input:
-   181                                      ; Print "Invalid float"
-   182 00000132 B801000000                  mov rax, 1
-   183 00000137 BF01000000                  mov rdi, 1
-   184 0000013C 48BE-                       mov rsi, invalid_msg
-   184 0000013E [0000000000000000] 
-   185 00000146 BA22000000                  mov rdx, invalid_len
-   186 0000014B 0F05                        syscall
-   187 0000014D E9C9FEFFFF                  jmp get_loop
-   188                                  
-   189                                  end_get_loop:
-   190 00000152 4C89E8                      mov rax, r13                ; Return number of floats read
+   161                                  
+   162                                      ; Divide by 10^rdx to create decimal numbers properly.
+   163                                  divide_loop:
+   164 00000102 4839D1                      cmp rcx, rdx
+   165 00000105 7D0E                        jge end_divide_loop
+   166                                      
+   167 00000107 F20F5E0425-                 divsd xmm0, [ten_float]     ; xmm0 = xmm0 / 10.0
+   167 0000010C [38000000]         
+   168 00000110 48FFC1                      inc rcx
+   169 00000113 EBED                        jmp divide_loop
+   170                                  end_divide_loop:
+   171                                  
+   172                                      ; this block of code fixes an error I had with negative sign.
+   173 00000115 4983FE01                    cmp r14, 1
+   174 00000119 7509                        jne store_number
+   175 0000011B 660F570425-                 xorpd xmm0, [sign_mask]     ; Flip sign bit
+   175 00000120 [30000000]         
+   176                                  
+   177                                  store_number:
+   178                                      ; ; Store the converted floats in an array.
+   179 00000124 F2430F1104EC                movsd [r12 + r13 * 8], xmm0
+   180 0000012A 49FFC5                      inc r13
+   181 0000012D E9E9FEFFFF                  jmp get_loop
+   182                                  
+   183                                  invalid_input:
+   184                                      ; Print "Invalid float" if the user entered any type of invalid inputs.
+   185 00000132 B801000000                  mov rax, 1
+   186 00000137 BF01000000                  mov rdi, 1
+   187 0000013C 48BE-                       mov rsi, invalid_msg
+   187 0000013E [0000000000000000] 
+   188 00000146 BA22000000                  mov rdx, invalid_len
+   189 0000014B 0F05                        syscall
+   190 0000014D E9C9FEFFFF                  jmp get_loop
    191                                  
-   192                                      ; Epilogue
-   193 00000155 415F                        pop r15
-   194 00000157 415E                        pop r14
-   195 00000159 415D                        pop r13
-   196 0000015B 415C                        pop r12
-   197 0000015D 5A                          pop rdx
-   198 0000015E 59                          pop rcx
-   199 0000015F 5B                          pop rbx
-   200 00000160 5D                          pop rbp
-   201 00000161 C3                          ret
+   192                                  end_get_loop:
+   193 00000152 4C89E8                      mov rax, r13                ; Return number of floats read
+   194                                  
+   195                                      ; Epilogue
+   196 00000155 415F                        pop r15
+   197 00000157 415E                        pop r14
+   198 00000159 415D                        pop r13
+   199 0000015B 415C                        pop r12
+   200 0000015D 5A                          pop rdx
+   201 0000015E 59                          pop rcx
+   202 0000015F 5B                          pop rbx
+   203 00000160 5D                          pop rbp
+   204 00000161 C3                          ret

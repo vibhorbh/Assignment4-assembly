@@ -44,7 +44,7 @@ segment .data
     
     minus_char: db '-', 0
 
-    ; [BUG FIX 1]: Data for xmm operations MUST be 16-byte aligned
+    ;Data for xmm operations MUST be 16-byte aligned
     align 16
     sign_mask: dq 0x8000000000000000
     ten_float: dq 10.0
@@ -76,13 +76,13 @@ get_loop:
     cmp r13, r15                ; count < max
     jge end_get_loop
 
-    ; Get line
+    ;call to Get line
     mov rdi, input_buffer
     mov rsi, 100
     call getline
     mov r14, rax                ; Save length in r14
 
-    ; Check for EOF (Ctrl+D) ONLY
+    ; Check for EOF which is by Ctrl+D ONLY i.e., user pressed CTRL+D to finish their array.
     cmp r14, 0
     je end_get_loop
     
@@ -99,25 +99,26 @@ not_empty_line:
     cmp r14, 0
     je invalid_input
 
-    ; Validate float
+    ; Validate float using isfloat.
     mov rdi, input_buffer
     call isfloat
     cmp rax, 0                  ; Check if false
     je invalid_input
 
-    ; --- [BUG FIX 2]: Rewritten parser logic ---
+    ;Reset registers so they can now hold flags like negative, positive, is_digit, etc.
     mov r14, 0                  ; is_negative flag = false
     mov rbx, 0                  ; index
     mov rcx, 0                  ; integer_part
     mov rdx, 0                  ; decimal_places
     mov r9, 0                   ; hit_decimal_flag
     
-    ; Check for sign
+    ; Check for negative sign if user inputted a negative number.
     cmp byte [input_buffer], '-'
     jne check_plus
     mov r14, 1                  ; is_negative = true
     inc rbx
     jmp parse_loop
+    ;Check user inputs if user inputted a plus sign with a number.
 check_plus:
     cmp byte [input_buffer], '+'
     jne parse_loop
@@ -136,14 +137,15 @@ parse_loop:
     movzx rax, byte [input_buffer + rbx]
     sub rax, '0'
     add rcx, rax                ; rcx = (rcx * 10) + digit
-
     cmp r9, 1                   ; Have we hit decimal?
     jne skip_inc_rdx            ; If not, don't count
     inc rdx                     ; If yes, count this as a decimal place
+
 skip_inc_rdx:
     inc rbx
     jmp parse_loop
-
+ 
+ ;this loop checks if the user entered a decimal number and sets it correctly for the array.
 hit_decimal:
     mov r9, 1                   ; Set hit_decimal_flag
     inc rbx                     ; Move past the '.'
@@ -153,11 +155,11 @@ end_parse_loop:
     ; Now, rcx = integer part (e.g., 123)
     ; rdx = decimal places (e.g., 1 for "12.3")
     ; r14 = is_negative (e.g., 0)
-    
+    ; Convert string inputs to floats using cvtsi2sd
     cvtsi2sd xmm0, rcx          ; xmm0 = 123.0
-    
-    ; Divide by 10^rdx
     mov rcx, 0                  ; Use rcx as loop counter
+
+    ; Divide by 10^rdx to create decimal numbers properly.
 divide_loop:
     cmp rcx, rdx
     jge end_divide_loop
@@ -167,18 +169,19 @@ divide_loop:
     jmp divide_loop
 end_divide_loop:
 
-    ; Fix sign
-    cmp r14, 1                  ; Was it negative?
+    ; this block of code fixes an error I had with negative sign.
+    cmp r14, 1
     jne store_number
     xorpd xmm0, [sign_mask]     ; Flip sign bit
 
 store_number:
-    movsd [r12 + r13 * 8], xmm0 ; Store float in array
+    ; ; Store the converted floats in an array.
+    movsd [r12 + r13 * 8], xmm0
     inc r13
     jmp get_loop
 
 invalid_input:
-    ; Print "Invalid float"
+    ; Print "Invalid float" if the user entered any type of invalid inputs.
     mov rax, 1
     mov rdi, 1
     mov rsi, invalid_msg

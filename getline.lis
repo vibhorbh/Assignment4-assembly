@@ -50,7 +50,7 @@
     50                                  read_loop:
     51 00000011 E8(00000000)                call getchar
     52                                      
-    53                                      ; Check for EOF (returns 0)
+    53                                      ; Check for EOF which returns 0 if end_getline loop is at eof
     54 00000016 4883F800                    cmp rax, 0
     55 0000001A 741B                        je end_getline
     56                                  
@@ -68,15 +68,16 @@
     68 0000002E EBE1                        jmp read_loop
     69                                  
     70                                  store_newline_and_end:
-    71 00000030 4388042C                    mov [r12 + r13], al         ; Store the newline
-    72 00000034 49FFC5                      inc r13
-    73                                  
-    74                                  end_getline:
-    75 00000037 43C6042C00                  mov byte [r12 + r13], 0     ; Null terminate
-    76 0000003C 4C89E8                      mov rax, r13                ; Return number of chars read (including newline)
-    77                                  
-    78                                      ; Epilogue
-    79 0000003F 415D                        pop r13
-    80 00000041 415C                        pop r12
-    81 00000043 5D                          pop rbp
-    82 00000044 C3                          ret
+    71                                      ; Store the newline so that this program can end.
+    72 00000030 4388042C                    mov [r12 + r13], al
+    73 00000034 49FFC5                      inc r13
+    74                                  
+    75                                  end_getline:
+    76 00000037 43C6042C00                  mov byte [r12 + r13], 0     ; Null terminate
+    77 0000003C 4C89E8                      mov rax, r13                ; Return number of chars read (including newline)
+    78                                  
+    79                                      ; Epilogue
+    80 0000003F 415D                        pop r13
+    81 00000041 415C                        pop r12
+    82 00000043 5D                          pop rbp
+    83 00000044 C3                          ret

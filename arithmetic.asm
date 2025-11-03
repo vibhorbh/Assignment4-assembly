@@ -72,26 +72,27 @@ _start:
     push rbp
     mov rbp, rsp
 
-    ; 1. Welcome and get name
+    ; 1.Printing the prompt that says Welcome and gets name from user.
     mov rax, 1                  ; sys_write
     mov rdi, 1                  ; stdout
     mov rsi, welcome_msg
     mov rdx, welcome_len
     syscall
 
+    ;stores the user input name for later.
     mov rdi, user_name          ; Buffer
     mov rsi, 100                ; Max length
     call getline
     mov r14, rax                ; Save length of name
 
-    ; Stomp newline from name
+    ; Stomps the newline from name
     cmp byte [user_name + r14 - 1], 0x0A
     jne name_newline_done
     mov byte [user_name + r14 - 1], 0
     dec r14                     ; Decrement length
     name_newline_done:
 
-    ; 2. print the Prompt that asks the user to enter numbers for the array.
+    ; 2. Print the prompt that asks the user to enter numbers for the array.
     mov rax, 1
     mov rdi, 1
     mov rsi, prompt_floats
@@ -122,7 +123,7 @@ _start:
     call adder
     movsd xmm1, xmm0            ; Save sum in xmm1
 
-    ; 7. Print "The sum is "
+    ; 7. Print the prompt that says "The sum is "
     mov rax, 1
     mov rdi, 1
     mov rsi, sum_msg
@@ -130,33 +131,33 @@ _start:
     syscall
 
     ; 8. Convert sum to string and print
-movsd xmm0, xmm1            ; sum -> xmm0 (argument to ftoa)
-call ftoa                   ; RAX = pointer to ftoa's internal buffer
+    movsd xmm0, xmm1            ; sum -> xmm0 (argument to ftoa)
+    call ftoa                   ; RAX = pointer to ftoa's internal buffer
+    mov r12, rax                ; save the returned pointer
 
-mov r12, rax                ; save the returned pointer
+    ; compute length
+    mov rdi, r12                ; strlen_local(arg = pointer)
+    call strlen_local           ; RAX = length
+    mov rdx, rax                ; rdx = length for write
 
-; compute length
-mov rdi, r12                ; strlen_local(arg = pointer)
-call strlen_local           ; RAX = length
-mov rdx, rax                ; rdx = length for write
+    ; write the string
+    mov rax, 1                  ; sys_write
+    mov rdi, 1                  ; fd = stdout
+    mov rsi, r12                ; buf = pointer returned by ftoa
+    syscall
 
-; write the string
-mov rax, 1                  ; sys_write
-mov rdi, 1                  ; fd = stdout
-mov rsi, r12                ; buf = pointer returned by ftoa
-syscall
-
-    ; 9. Print the prompt to finish program: "Have a nice day, [name]"
+    ; 9. Print the prompt to finish program: "Have a nice day, [name we stored earlier.]"
     mov rax, 1
     mov rdi, 1
     mov rsi, goodbye_msg
     mov rdx, goodbye_len
     syscall
 
+    ; Use saved name length to finish the message.
     mov rax, 1
     mov rdi, 1
     mov rsi, user_name
-    mov rdx, r14                ; Use saved name length
+    mov rdx, r14 
     syscall
 
     ; 10. Print final newline
@@ -171,9 +172,9 @@ syscall
     xor rdi, rdi
     syscall
 
-; Local strlen function
-; Input: rdi (string pointer)
-; Output: rax (length)
+    ; Local strlen function
+    ; Input: rdi (string pointer)
+    ; Output: rax (length)
 strlen_local:
     push rdi
     mov rax, 0

@@ -53,54 +53,55 @@
     53 0000000E 4989F5                      mov r13, rsi                ; count
     54 00000011 41BE00000000                mov r14, 0                  ; index
     55                                  
-    56                                  display_loop:
-    57 00000017 4D39EE                      cmp r14, r13
-    58 0000001A 7D45                        jge end_display_loop
-    59                                  
-    60                                      ; 1) convert element -> string
-    61 0000001C F2430F1004F4                movsd xmm0, [r12 + r14*8]
-    62 00000022 E8(00000000)                call ftoa
-    63 00000027 4889C3                      mov   rbx, rax              ; save pointer
-    64                                  
-    65                                      ; 2) compute length
-    66 0000002A 4889DF                      mov rdi, rbx
-    67 0000002D E838000000                  call strlen_local
-    68 00000032 4889C2                      mov rdx, rax
-    69                                  
-    70                                      ; 3) write string using syscall
-    71 00000035 B801000000                  mov rax, 1 ;sys_write
-    72 0000003A BF01000000                  mov rdi, 1 ;stdout
-    73 0000003F 4889DE                      mov rsi, rbx
-    74 00000042 0F05                        syscall
-    75                                  
-    76                                      ; 4) call to newline
-    77 00000044 B801000000                  mov rax, 1
-    78 00000049 BF01000000                  mov rdi, 1
-    79 0000004E 488D35(00000000)            lea rsi, [rel newline]
-    80 00000055 BA01000000                  mov rdx, 1
-    81 0000005A 0F05                        syscall
-    82                                  
-    83 0000005C 49FFC6                      inc r14
-    84 0000005F EBB6                        jmp display_loop
-    85                                  
-    86                                  ;end_display loop is also the epilogue of this file.
-    87                                  end_display_loop:
-    88 00000061 5B                          pop rbx
-    89 00000062 415E                        pop r14
-    90 00000064 415D                        pop r13
-    91 00000066 415C                        pop r12
-    92 00000068 5D                          pop rbp
-    93 00000069 C3                          ret
-    94                                  
-    95                                  ; Local strlen function
-    96                                  strlen_local:
-    97 0000006A 57                          push rdi
-    98 0000006B B800000000                  mov  rax, 0
-    99                                  .Lloop:
-   100 00000070 803C0700                    cmp byte [rdi+rax], 0
-   101 00000074 7405                        je  .Lend
-   102 00000076 48FFC0                      inc rax
-   103 00000079 EBF5                        jmp .Lloop
-   104                                  .Lend: 
-   105 0000007B 5F                          pop rdi
-   106 0000007C C3                          ret
+    56                                  ;this loop compares array and count if count<array then jump to ending loop
+    57                                  display_loop:
+    58 00000017 4D39EE                      cmp r14, r13
+    59 0000001A 7D45                        jge end_display_loop
+    60                                  
+    61                                      ; 1) convert element to a string
+    62 0000001C F2430F1004F4                movsd xmm0, [r12 + r14*8]
+    63 00000022 E8(00000000)                call ftoa
+    64 00000027 4889C3                      mov   rbx, rax              ; save pointer
+    65                                  
+    66                                      ; 2) compute length
+    67 0000002A 4889DF                      mov rdi, rbx
+    68 0000002D E838000000                  call strlen_local
+    69 00000032 4889C2                      mov rdx, rax
+    70                                  
+    71                                      ; 3) write string using syscall to print it as an array
+    72 00000035 B801000000                  mov rax, 1 ;sys_write
+    73 0000003A BF01000000                  mov rdi, 1 ;stdout
+    74 0000003F 4889DE                      mov rsi, rbx
+    75 00000042 0F05                        syscall
+    76                                  
+    77                                      ; 4) call to newline
+    78 00000044 B801000000                  mov rax, 1
+    79 00000049 BF01000000                  mov rdi, 1
+    80 0000004E 488D35(00000000)            lea rsi, [rel newline]
+    81 00000055 BA01000000                  mov rdx, 1
+    82 0000005A 0F05                        syscall
+    83                                  
+    84 0000005C 49FFC6                      inc r14
+    85 0000005F EBB6                        jmp display_loop
+    86                                  
+    87                                  ;end_display loop is also the epilogue of this file. so epilogue finishes this program.
+    88                                  end_display_loop:
+    89 00000061 5B                          pop rbx
+    90 00000062 415E                        pop r14
+    91 00000064 415D                        pop r13
+    92 00000066 415C                        pop r12
+    93 00000068 5D                          pop rbp
+    94 00000069 C3                          ret
+    95                                  
+    96                                  ; Local strlen function
+    97                                  strlen_local:
+    98 0000006A 57                          push rdi
+    99 0000006B B800000000                  mov  rax, 0
+   100                                  .Lloop:
+   101 00000070 803C0700                    cmp byte [rdi+rax], 0
+   102 00000074 7405                        je  .Lend
+   103 00000076 48FFC0                      inc rax
+   104 00000079 EBF5                        jmp .Lloop
+   105                                  .Lend: 
+   106 0000007B 5F                          pop rdi
+   107 0000007C C3                          ret

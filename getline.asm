@@ -50,7 +50,7 @@ getline:
 read_loop:
     call getchar
     
-    ; Check for EOF (returns 0)
+    ; Check for EOF which returns 0 if end_getline loop is at eof
     cmp rax, 0
     je end_getline
 
@@ -68,7 +68,8 @@ read_loop:
     jmp read_loop
 
 store_newline_and_end:
-    mov [r12 + r13], al         ; Store the newline
+    ; Store the newline so that this program can end.
+    mov [r12 + r13], al
     inc r13
 
 end_getline:

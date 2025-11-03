@@ -48,15 +48,17 @@ adder:
     xorpd xmm0, xmm0             ; sum = 0.0
 
 sum_loop:
-    cmp r14, r13                ; i < count
+    ;  if i < count then the block ends the loop.
+    cmp r14, r13
     jge end_sum_loop
 
-    addsd xmm0, [r12 + r14 * 8] ; sum += array[i]
+    ; sum += array[i] to compute sum of the array.
+    addsd xmm0, [r12 + r14 * 8] 
     inc r14
     jmp sum_loop
 
 end_sum_loop:
-    ; Result is already in xmm0
+    ; Result is already in xmm0 so epilogue/ restoring registers ends the loop.
 
     ; Epilogue
     pop r14

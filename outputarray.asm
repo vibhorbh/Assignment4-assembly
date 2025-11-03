@@ -53,11 +53,12 @@ display_array:
     mov r13, rsi                ; count
     mov r14, 0                  ; index
 
+;this loop compares array and count if count<array then jump to ending loop
 display_loop:
     cmp r14, r13
     jge end_display_loop
 
-    ; 1) convert element -> string
+    ; 1) convert element to a string
     movsd xmm0, [r12 + r14*8]
     call ftoa
     mov   rbx, rax              ; save pointer
@@ -67,7 +68,7 @@ display_loop:
     call strlen_local
     mov rdx, rax
 
-    ; 3) write string using syscall
+    ; 3) write string using syscall to print it as an array
     mov rax, 1 ;sys_write
     mov rdi, 1 ;stdout
     mov rsi, rbx
@@ -83,7 +84,7 @@ display_loop:
     inc r14
     jmp display_loop
 
-;end_display loop is also the epilogue of this file.
+;end_display loop is also the epilogue of this file. so epilogue finishes this program.
 end_display_loop:
     pop rbx
     pop r14

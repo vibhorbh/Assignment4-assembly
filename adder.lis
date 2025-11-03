@@ -48,19 +48,21 @@
     48 00000016 660F57C0                    xorpd xmm0, xmm0             ; sum = 0.0
     49                                  
     50                                  sum_loop:
-    51 0000001A 4D39EE                      cmp r14, r13                ; i < count
-    52 0000001D 7D0B                        jge end_sum_loop
-    53                                  
-    54 0000001F F2430F5804F4                addsd xmm0, [r12 + r14 * 8] ; sum += array[i]
-    55 00000025 49FFC6                      inc r14
-    56 00000028 EBF0                        jmp sum_loop
-    57                                  
-    58                                  end_sum_loop:
-    59                                      ; Result is already in xmm0
-    60                                  
-    61                                      ; Epilogue
-    62 0000002A 415E                        pop r14
-    63 0000002C 415D                        pop r13
-    64 0000002E 415C                        pop r12
-    65 00000030 5D                          pop rbp
-    66 00000031 C3                          ret
+    51                                      ;  if i < count then the block ends the loop.
+    52 0000001A 4D39EE                      cmp r14, r13
+    53 0000001D 7D0B                        jge end_sum_loop
+    54                                  
+    55                                      ; sum += array[i] to compute sum of the array.
+    56 0000001F F2430F5804F4                addsd xmm0, [r12 + r14 * 8] 
+    57 00000025 49FFC6                      inc r14
+    58 00000028 EBF0                        jmp sum_loop
+    59                                  
+    60                                  end_sum_loop:
+    61                                      ; Result is already in xmm0 so epilogue/ restoring registers ends the loop.
+    62                                  
+    63                                      ; Epilogue
+    64 0000002A 415E                        pop r14
+    65 0000002C 415D                        pop r13
+    66 0000002E 415C                        pop r12
+    67 00000030 5D                          pop rbp
+    68 00000031 C3                          ret

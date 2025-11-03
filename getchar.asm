@@ -49,11 +49,11 @@ getchar:
     syscall
 
     ; rax = bytes read
-    ; If 0 or less (EOF/error), return 0
+    ; If 0 or less (EOF/error), return 0 and end program.
     cmp rax, 0
     jle return_eof
 
-    ; Success, return the character
+    ; If successful, return the character
     movzx rax, byte [char_buffer]
     jmp getchar_end
 
